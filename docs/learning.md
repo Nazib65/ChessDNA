@@ -4,8 +4,8 @@ The concepts behind ChessDNA, in the order you need them. Each has a short expla
 
 **How to use it**
 
-1. Before a phase, read its section.
-2. Build the phase.
+1. Before a phase, read its section. The assistant then explains it with you.
+2. Build the phase, and solve its problems before looking at answers.
 3. Answer the questions out loud *before* opening the answers.
 4. Check the box only when you could explain the concept to a friend without notes.
 

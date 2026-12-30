@@ -2,7 +2,7 @@
 
 *A grounded AI chess coach that learns how you play. Written 2026-12-29. License: GPL-3.0.*
 
-**How to use this file.** Read Part 1 once. Then work through the phases in order: read the phase, do the tasks marked ✍️ yourself, and paste the phase prompt into Claude Code for the rest. The same prompts are saved one per file in [docs/prompts/](docs/prompts/).
+**How to use this file.** Read Part 1 once. Then work through the phases in order: paste the phase prompt into a new Claude Code session, solve the problems it gives you, and use the detailed phase section to compare and check. The same prompts are saved one per file in [docs/prompts/](docs/prompts/).
 
 **Contents**
 
@@ -25,6 +25,7 @@
 | [docs/decisions.md](docs/decisions.md) | Why was it built this way? | When you make or reverse a decision |
 | [docs/learning.md](docs/learning.md) | What must I understand? | When you can explain a concept |
 | [docs/testing.md](docs/testing.md) | How do I know it works? | When a test type or gate is added |
+| [CLAUDE.md](CLAUDE.md) | How do the assistant and I work together? | When a rule helps or annoys you |
 | [README.md](README.md) | What is this, for visitors? | When a feature works or a result is measured |
 
 `docs/adr/` holds longer notes on single decisions. `docs/decisions.md` is the overview.
@@ -33,34 +34,41 @@
 
 # Start here: decisions that shape the plan
 
-## Should you write the code yourself?
+## How you learn while building
 
-**Let AI write most of it, but do not only review.** Reviewing teaches you to recognize good code. Interviews test whether you can produce and defend it. Those are different skills, and reading a clean diff feels like understanding even when it is not.
+**You solve the engineering problems. The assistant guides, checks and does the routine work.** Reading a clean diff feels like understanding even when it is not, so each phase makes you think before it shows you an answer.
 
-The split this plan uses:
+| Step | What happens |
+|---|---|
+| 1. Teach | The assistant explains the concepts with ChessDNA examples, and you explain them back |
+| 2. Solve | You get the problem, not the solution. You propose an idea, and the assistant tries to break it |
+| 3. Build | One small piece at a time. You choose who writes it |
+| 4. Predict | You say what will happen, then you run it |
+| 5. Close | Interview questions without notes. Missed ones come back in later sessions |
 
-| Who | What | Why |
-|---|---|---|
-| ✍️ You, by hand | Seven small pieces, about 25 to 30 hours in total | They are the parts an interviewer will ask you to explain or rebuild |
-| AI, then you review | Everything else: UI, config, clients, endpoints, plumbing, most tests | Typing it teaches little, and it would eat most of your hours |
+**Who writes what**
 
-The seven ✍️ pieces:
+| Code | Default |
+|---|---|
+| ✍️ tasks | You, always |
+| Core logic such as algorithms, SQL, model code and checks | Offered to you each time |
+| Setup, config, styling, repetitive code | The assistant |
+
+You can take over any piece by saying "I'll write this". Stuck? Say "hint", and you get one small step, not the solution. All phrases are in [CLAUDE.md](CLAUDE.md).
+
+The fixed ✍️ pieces are:
 
 1. The database schema and first migration (Phase 1)
 2. The SQL that claims an analysis job exactly once (Phase 3)
-3. Three board-fact extractors and their property tests (Phase 5)
-4. The claim verifier rules (Phase 7)
+3. Three board-fact extractors (Phase 5)
+4. The claim oracle and the check for uncovered statements (Phase 7)
 5. The time-based split and its leakage test (Phase 8)
 6. The NDCG function (Phase 15)
 7. The PyTorch training loop (Phase 17)
 
-**How to review the rest so that it sticks.** For each phase, before merging:
+**This plan contains many answers.** To learn the most, start a phase with its prompt and try the problems first. Read the phase's detailed tasks and design decisions afterwards, and compare them with your ideas.
 
-1. Explain each new file out loud in two sentences without looking at it.
-2. Break one line on purpose and predict which test fails. If none fails, you found a missing test.
-3. Write three to five lines about the main decision in your own words, and add it to `docs/decisions.md`.
-
-If you cannot do step 1 for a file, that file is not reviewed yet.
+**The price is time.** The hour estimates assume that AI writes most code. Every extra piece you write adds to them, so expect to take longer. If time gets short, hand over more of the routine work, not the problems.
 
 ## Changes to your original idea
 
@@ -502,7 +510,7 @@ ChessDNA/
 
 # Part 2: Phase-by-phase roadmap
 
-Tasks marked ✍️ are yours to write by hand. Hours are planning estimates that assume AI writes the rest. Compare them with your real hours after Phase 2 and adjust.
+Tasks marked ✍️ are yours to write by hand. Hours are planning estimates that assume AI writes the rest, so they grow with every extra piece you write. Compare them with your real hours after Phase 2 and adjust.
 
 # 🧩 Phase 0: Repository, Tooling and CI Foundation
 
@@ -532,7 +540,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 ## 🔗 Prerequisites and Dependencies
 
 - **Previous phases:** none
-- **Existing files:** `PROJECT_PLAN.md`, `PROGRESS.md`, `README.md` and `docs/`
+- **Existing files:** `PROJECT_PLAN.md`, `PROGRESS.md`, `CLAUDE.md`, `README.md` and `docs/`
 - **Libraries:** fastapi, uvicorn, pydantic-settings, sqlalchemy, psycopg, redis, structlog. Development: pytest, httpx, ruff, mypy
 - **External services:** GitHub
 - **Environment variables:** `ENVIRONMENT`, `DATABASE_URL`, `REDIS_URL`, `LOG_LEVEL`
@@ -559,7 +567,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - [ ] **0.6 Write the Compose file.** Services: `postgres` (image `pgvector/pgvector:pg17`, named volume), `redis`, `api`. Add health checks, and make `api` wait for both. Bind ports to `127.0.0.1` only.
 - [ ] **0.7 Limit Docker memory.** Set WSL memory to 8 GB in `C:\Users\<you>\.wslconfig`, so Docker cannot take all 16 GB. This file is outside the repository, so document it in the README.
 - [ ] **0.8 Add CI.** `.github/workflows/ci.yml` runs `ruff check`, `ruff format --check`, `mypy src` and `pytest`, with Postgres and Redis as service containers.
-- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `/data/`, `/artifacts/` and `.env`), and `CLAUDE.md` with the project conventions from this plan. Keep the leading slashes: a plain `data/` would also hide `ml/data/` and `docs/data/`. `README.md` already exists, so only add the quick start.
+- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `/data/`, `/artifacts/` and `.env`), and `.gitattributes`. Keep the leading slashes: a plain `data/` would also hide `ml/data/` and `docs/data/`. `README.md` and `CLAUDE.md` already exist: add the quick start to the first, and the working commands to the second.
 
 ## 🏗️ Technical Design Decisions
 
@@ -581,9 +589,9 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - `compose.yaml`, `docker/api.Dockerfile` — local stack
 - `.github/workflows/ci.yml` — CI
 - `tests/unit/test_config.py`, `tests/integration/test_health.py` — tests
-- `LICENSE`, `CLAUDE.md`, `.env.example`, `.gitignore`, `.gitattributes`
+- `LICENSE`, `.env.example`, `.gitignore`, `.gitattributes`
 
-**Modified files:** `README.md`, `PROGRESS.md`
+**Modified files:** `README.md`, `CLAUDE.md`, `PROGRESS.md`
 
 **Generated artifacts:** Docker images
 
@@ -637,14 +645,14 @@ Shared rules:
 - Fair play: finished games only. Opponent usernames are never stored.
 
 ## 3. Current state
-The repository contains only documents: PROJECT_PLAN.md, PROGRESS.md, README.md and docs/. No application code exists.
+The repository contains only documents: PROJECT_PLAN.md, PROGRESS.md, CLAUDE.md, README.md and docs/. No application code exists.
 
 ## 4. Objective
 Create a repository where one command starts Postgres, Redis and an API, and where every push is tested. Later phases then add features instead of fixing setup. It also locks Python 3.12, which Maia-2 needs in Phase 12.
 
 ## 5. Dependencies
 - **Previous phases:** none
-- **Existing files:** `PROJECT_PLAN.md`, `PROGRESS.md`, `README.md` and `docs/`
+- **Existing files:** `PROJECT_PLAN.md`, `PROGRESS.md`, `CLAUDE.md`, `README.md` and `docs/`
 - **Libraries:** fastapi, uvicorn, pydantic-settings, sqlalchemy, psycopg, redis, structlog. Development: pytest, httpx, ruff, mypy
 - **External services:** GitHub
 - **Environment variables:** `ENVIRONMENT`, `DATABASE_URL`, `REDIS_URL`, `LOG_LEVEL`
@@ -661,7 +669,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - [ ] **0.6 Write the Compose file.** Services: `postgres` (image `pgvector/pgvector:pg17`, named volume), `redis`, `api`. Add health checks, and make `api` wait for both. Bind ports to `127.0.0.1` only.
 - [ ] **0.7 Limit Docker memory.** Set WSL memory to 8 GB in `C:\Users\<you>\.wslconfig`, so Docker cannot take all 16 GB. This file is outside the repository, so document it in the README.
 - [ ] **0.8 Add CI.** `.github/workflows/ci.yml` runs `ruff check`, `ruff format --check`, `mypy src` and `pytest`, with Postgres and Redis as service containers.
-- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `/data/`, `/artifacts/` and `.env`), and `CLAUDE.md` with the project conventions from this plan. Keep the leading slashes: a plain `data/` would also hide `ml/data/` and `docs/data/`. `README.md` already exists, so only add the quick start.
+- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `/data/`, `/artifacts/` and `.env`), and `.gitattributes`. Keep the leading slashes: a plain `data/` would also hide `ml/data/` and `docs/data/`. `README.md` and `CLAUDE.md` already exist: add the quick start to the first, and the working commands to the second.
 
 ## 7. Files
 **New files**
@@ -674,9 +682,9 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - `compose.yaml`, `docker/api.Dockerfile` — local stack
 - `.github/workflows/ci.yml` — CI
 - `tests/unit/test_config.py`, `tests/integration/test_health.py` — tests
-- `LICENSE`, `CLAUDE.md`, `.env.example`, `.gitignore`, `.gitattributes`
+- `LICENSE`, `.env.example`, `.gitignore`, `.gitattributes`
 
-**Modified files:** `README.md`, `PROGRESS.md`
+**Modified files:** `README.md`, `CLAUDE.md`, `PROGRESS.md`
 
 **Generated artifacts:** Docker images
 
@@ -729,24 +737,48 @@ A running stack with three healthy containers, two working endpoints, passing te
     uv run pytest
     curl http://localhost:8000/api/v1/ready
 
+## 15. Learning plan for this phase
+**Understand first:** containers, images and volumes, lock files, health versus readiness.
+
+**Problems I solve before you show me an answer:**
+
+1. Redis is down but the API process is fine. What should each of the two health endpoints say, and who uses the answer?
+2. Someone starts the app without a database address. When should it fail, and what should the message contain?
+3. Which files must never reach GitHub, and how would you prove that they do not?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** the `/ready` endpoint (0.4), the settings class (0.2).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -989,24 +1021,49 @@ Seven tables created by one reversible migration, matching models, constraint te
     uv run pytest tests/integration
     uv run python -m chessdna.cli seed-synthetic --games 2000
 
+## 15. Learning plan for this phase
+**Understand first:** constraints, foreign keys and delete rules, indexes and query plans.
+
+**Problems I solve before you show me an answer:**
+
+1. Two ChessDNA users played each other. How do you store that game?
+2. The same opening position appears in 300 games. How do you avoid analyzing it 300 times?
+3. A user deletes their account. Which rows must go, which may stay, and what guarantees it?
+4. Which columns should an index for "newest 20 games of a user" have, and in which order?
+
+**Code I write (✍️):** task 1.1, task 1.2, task 1.5, task 1.7.
+
+**Offer me these too:** the SQLAlchemy models (1.3), constraint tests that try to break your schema.
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -1260,24 +1317,48 @@ Real games in Postgres, four endpoints, a worker container and a test suite that
     uv run pytest
     curl http://localhost:8000/api/v1/games?limit=5
 
+## 15. Learning plan for this phase
+**Understand first:** transactions, idempotent inserts, streaming and rate limits, cursor pagination.
+
+**Problems I solve before you show me an answer:**
+
+1. The import fails at game 80 of 100. What should be in the database, and what happens on the next try?
+2. Lichess gives the clock after each move. How do you find the time the player had before the move, including the first one?
+3. A new game arrives while the user is reading page 2. How do you avoid showing a game twice?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** clock handling in the parser (2.3), `import_games` (2.5).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -1534,24 +1615,49 @@ Evaluations for every position, graded mistakes, two endpoints, a recovery comma
     docker compose exec worker-analysis pytest -m engine
     uv run python -m chessdna.cli requeue-analysis
 
+## 15. Learning plan for this phase
+**Understand first:** at-least-once delivery, idempotent jobs, row locks, win probability.
+
+**Problems I solve before you show me an answer:**
+
+1. A worker dies after 40 of 80 positions. How does the system notice, and how much work is lost?
+2. Two workers receive the same job at the same moment. How do you make sure that only one runs it?
+3. Redis loses everything. How do you get the queue back?
+4. Why is losing 300 centipawns sometimes a disaster and sometimes nothing?
+
+**Code I write (✍️):** task 3.3.
+
+**Offer me these too:** the score math (3.1), `analyse_game` (3.4), the recovery command (3.7).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -1780,24 +1886,48 @@ Three working pages, a tested Board component, generated API types and one brows
     npm --prefix web run gen:api
     npm --prefix web run lint ; npm --prefix web run test ; npm --prefix web run e2e
 
+## 15. Learning plan for this phase
+**Understand first:** state and rendering, effects around a non-React library, server state.
+
+**Problems I solve before you show me an answer:**
+
+1. Which values are state, and which can be calculated from other values?
+2. Chessground changes the page itself. How do you keep it and React from fighting each other?
+3. The list shows mistake counts for 20 games. How do you avoid 20 extra queries?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** `Board.tsx` (4.4), the query for mistake counts (4.9).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -2064,24 +2194,48 @@ Fourteen tested fact kinds, a ranked bundle, an endpoint and a facts panel.
     npm --prefix web run test
     curl http://localhost:8000/api/v1/positions/1/facts
 
+## 15. Learning plan for this phase
+**Understand first:** pure functions, attacks and defenders on a board, static exchange evaluation, property-based testing.
+
+**Problems I solve before you show me an answer:**
+
+1. When exactly is a piece hanging? Find two positions where "attacked and undefended" gives the wrong answer.
+2. Which rules must hold for every legal position, so that a computer can test them?
+3. There are 40 facts but room for 15. Which ones does the coach need?
+
+**Code I write (✍️):** task 5.3, task 5.4, task 5.5.
+
+**Offer me these too:** passed, isolated and doubled pawns (5.6), fact ranking (5.8).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -2337,24 +2491,48 @@ A working MVP: verified explanations, a fallback, what-if lines on a side board,
     docker compose up -d --build --wait
     npm --prefix web run test ; npm --prefix web run e2e
 
+## 15. Learning plan for this phase
+**Understand first:** why language models invent reasons, structured output, grounding, fallbacks.
+
+**Problems I solve before you show me an answer:**
+
+1. What should the model receive, and what should you deliberately hide from it?
+2. The model cites a real fact but names the wrong square. How does your code notice?
+3. The free quota is used up at noon. What does the user see?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** `verify_response` (6.5), the retry and fallback flow in `explain_mistake` (6.7), the first version of the prompt (6.4).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -2599,24 +2777,48 @@ Two complete runs, a labeled sample, a report template filled from saved data, a
     uv run python -m evals.coach.run --system baseline --limit 5
     uv run python -m evals.coach.report
 
+## 15. Learning plan for this phase
+**Understand first:** fair comparison, sample size and intervals, blind labeling.
+
+**Problems I solve before you show me an answer:**
+
+1. The baseline never sees fact IDs. How can the same test judge both systems?
+2. How could a system get a low error rate without being good?
+3. The checker shares code with the coach. How would you find errors that both have?
+
+**Code I write (✍️):** task 7.2, task 7.3.
+
+**Offer me these too:** the metrics (7.6), the bootstrap interval (7.10).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -2848,24 +3050,48 @@ Two Parquet datasets with a manifest, passing leakage tests, an exploration repo
     uv run --group ml python -m ml.data.build_games --month 2018-03 --max-games 100000
     uv run --group ml python -m ml.data.build_positions --month 2018-03 --workers 5
 
+## 15. Learning plan for this phase
+**Understand first:** data leakage, time-based splits, column storage, sampling.
+
+**Problems I solve before you show me an answer:**
+
+1. List every way in which the test data could leak into training here.
+2. You can keep 5% of the data. 5% of what, if later models need player histories?
+3. The file is 47 GB unpacked, and you have 16 GB of memory. How do you process it?
+
+**Code I write (✍️):** task 8.6, task 8.7.
+
+**Offer me these too:** three exploration queries in DuckDB (8.8), the game filter (8.2).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -3127,24 +3353,48 @@ A tracked classifier with per-class results, a labeling tool, context labels and
     uv run pytest
     uv run python -m chessdna.cli relabel
 
+## 15. Learning plan for this phase
+**Understand first:** multi-label classification, class imbalance and PR-AUC, boosting, domain shift.
+
+**Problems I solve before you show me an answer:**
+
+1. Every training puzzle contains a tactic. What will the model do with a quiet mistake, and how do you prevent it?
+2. Which features show a fork? Think before looking at any list.
+3. The model is 97% accurate on a rare motif. What do you ask next?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** three to five features of your own (9.3), `is_tactical` (9.6), choosing thresholds (9.5).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -3379,24 +3629,48 @@ Profile and similarity endpoints, a profile page, history facts for the coach an
     npm --prefix web run gen:api ; npm --prefix web run test
     curl http://localhost:8000/api/v1/me/profile
 
+## 15. Learning plan for this phase
+**Understand first:** vectors and cosine similarity, rates versus counts, smoothing.
+
+**Problems I solve before you show me an answer:**
+
+1. A user made 1 mistake in 2 endgame moves. Is the endgame their weakness?
+2. What makes two mistakes similar? What should your vector contain?
+3. How do you check that search results are good, when you know what you hope to see?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** the smoothed rate query (10.4), `similar_mistakes` (10.3).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -3650,24 +3924,48 @@ A calibrated model with baselines, reliability plots, SHAP summary, external tes
     uv run --group ml pytest tests/ml
     uv run alembic upgrade head ; uv run pytest
 
+## 15. Learning plan for this phase
+**Understand first:** what is known before the move, calibration, log loss and PR-AUC, SHAP.
+
+**Problems I solve before you show me an answer:**
+
+1. For each planned feature: could you know it before the move is played?
+2. The model ranks positions well but says 40% where 20% is true. Does it matter, and how do you repair it?
+3. The labels come from games that players chose to analyze. What could that do to your results?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** the leakage test, the reliability diagram (11.7), the feature function (11.2).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -3900,24 +4198,48 @@ Cached human predictions, a new fact kind, updated coach prompt and a calibratio
     docker compose up -d --build --wait
     docker compose exec worker-analysis pytest -m maia
 
+## 15. Learning plan for this phase
+**Understand first:** best move versus likely move, running a model for inference, honest wording.
+
+**Problems I solve before you show me an answer:**
+
+1. The model says 45%. May the coach say "most players miss this"?
+2. Loading the model takes seconds. Where should it be loaded, and how often?
+3. On which games may you test Maia-2 without being unfair to other models?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** choosing the sentence from the probability (12.6).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -4164,24 +4486,48 @@ Working Lichess login, isolated users, export, deletion, limits and a privacy pa
     npm --prefix web run test ; npm --prefix web run e2e
     docker compose up -d --build --wait
 
+## 15. Learning plan for this phase
+**Understand first:** authentication versus authorization, OAuth2 with PKCE, JWT and cookies, CSRF.
+
+**Problems I solve before you show me an answer:**
+
+1. What could an attacker do if you did not check `state`?
+2. A JWT is valid for 7 days. How can a user log out everywhere right now?
+3. You add a new endpoint next month and forget the ownership check. What would catch it?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** the automatic authorization test (13.6), session tokens (13.2).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -4432,24 +4778,48 @@ A public HTTPS deployment, deploy workflow, tested backups, dashboard, alerts, l
     uv run pytest
     uv run locust -f load/locustfile.py --headless -u 50 -r 5 -t 3m
 
+## 15. Learning plan for this phase
+**Understand first:** percentiles, reverse proxy and HTTPS, backups and rollback, finding bottlenecks.
+
+**Problems I solve before you show me an answer:**
+
+1. The new version is broken, and the database is already migrated. How do you go back?
+2. The average response takes 200 ms, but users complain. What do you look at?
+3. Which five alerts would you want, and which would only annoy you?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** the load test (14.9), finding and fixing one bottleneck (14.10).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -4697,24 +5067,48 @@ An evaluated ranker, results for four methods, a training page and stored attemp
     uv run alembic upgrade head ; uv run pytest
     npm --prefix web run gen:api ; npm --prefix web run test
 
+## 15. Learning plan for this phase
+**Understand first:** ranking versus classification, NDCG, learning to rank, baselines.
+
+**Problems I solve before you show me an answer:**
+
+1. Nobody publishes who solved which puzzle. What could "a good recommendation" mean instead?
+2. Which simple rule could beat your model? Build that one first.
+3. Features and labels come from the same classifier. Why is that a problem?
+
+**Code I write (✍️):** task 15.6.
+
+**Offer me these too:** the recent-weakness baseline (15.7), the diversity rule (15.11).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -4970,24 +5364,48 @@ A Socratic chat with guarded reveals, two tools, memory and a multi-turn evaluat
     uv run python -m evals.coach.socratic --limit 5
     npm --prefix web run test ; npm --prefix web run e2e
 
+## 15. Learning plan for this phase
+**Understand first:** tool calling, state machines, prompt injection.
+
+**Problems I solve before you show me an answer:**
+
+1. What is the surest way to stop a model from revealing the answer?
+2. The user finds a different move that is almost as good. What should the coach do?
+3. Which decisions belong to code, and which to the model?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** `next_stage` (16.1), `find_leaks` (16.3).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -5242,24 +5660,48 @@ Encoded data, three tested models, equal-budget comparison, final training run a
     uv run --group train python -m ml.movemodel.train --config ml/movemodel/configs/resnet.yaml --max-steps 200
     uv run --group train python -m ml.movemodel.evaluate --split test
 
+## 15. Learning plan for this phase
+**Understand first:** gradients and cross-entropy, training loops, CNN, LSTM and transformer, mixed precision and checkpoints.
+
+**Problems I solve before you show me an answer:**
+
+1. The loss does not go down. In which order do you search for the cause?
+2. How do you compare three architectures fairly?
+3. Your model loses to Maia. What can you still learn and report?
+
+**Code I write (✍️):** task 17.5.
+
+**Offer me these too:** one of the three models (17.4), move encoding (17.1).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -5486,24 +5928,48 @@ Feedback feature, drift report, verified results page, final README and write-up
     uv run --group ml python -m ml.monitoring.drift --month 2027-08
     npm --prefix web run test
 
+## 15. Learning plan for this phase
+**Understand first:** drift, watching users without leading them, honest reporting.
+
+**Problems I solve before you show me an answer:**
+
+1. Users' games differ from your training data. Is the model now wrong? How would you know?
+2. Ten people use the app. Which claims can you make, and which not?
+3. Five users want five different things. What do you build?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** `psi` (18.5), the write-up, in your own words (18.10).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.
 ````
 
 ---
@@ -5526,7 +5992,7 @@ Feedback feature, drift report, verified results page, final README and write-up
 
 ## 1. Master roadmap
 
-Hours are planning estimates of *your* time, including review and learning, with AI writing most code. They are not measurements.
+Hours are planning estimates of *your* time, including review and learning, with AI writing most code. They are not measurements. Writing more yourself takes longer.
 
 | Phase | Phase name | Main deliverable | Dependencies | Difficulty | Estimated hours | Milestone |
 |---|---|---|---|---|---|---|

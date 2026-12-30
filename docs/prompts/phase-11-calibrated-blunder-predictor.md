@@ -123,21 +123,45 @@ A calibrated model with baselines, reliability plots, SHAP summary, external tes
     uv run --group ml pytest tests/ml
     uv run alembic upgrade head ; uv run pytest
 
+## 15. Learning plan for this phase
+**Understand first:** what is known before the move, calibration, log loss and PR-AUC, SHAP.
+
+**Problems I solve before you show me an answer:**
+
+1. For each planned feature: could you know it before the move is played?
+2. The model ranks positions well but says 40% where 20% is true. Does it matter, and how do you repair it?
+3. The labels come from games that players chose to analyze. What could that do to your results?
+
+**Code I write (✍️):** none fixed in this phase.
+
+**Offer me these too:** the leakage test, the reliability diagram (11.7), the feature function (11.2).
+
+**You write by default:** everything else, one small piece at a time, unless I say "I'll write this".
+
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
-   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
-2. If the current state differs from the description above, tell me before you continue.
-3. Reuse existing components, preserve working behavior, and follow the existing conventions.
-4. Implement only this phase. Do not start later phases or add placeholders for them.
-5. Tasks marked with ✍️ are mine. Do not implement them. If mine are not finished, create the function signature and
-   failing tests, explain what I need to know, and stop there. If I have finished them, review them and suggest
-   improvements without rewriting them.
-6. Write clean, modular code without unnecessary abstractions. Add meaningful tests.
-7. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
-8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
-   complete file contents with exact paths and the commands to run.
-9. Run all available tests. Report any test you could not run, and why.
-10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
-    changed what they describe. Put only measured results in them.
-11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
-    remaining limitations, and three questions that test whether I understood the code.
+This is a learning project. I want to understand it and solve the engineering problems myself, with your guidance.
+CLAUDE.md describes how we work. Read it first and follow it. If you cannot open it, these are the main points:
+
+1. Read PROGRESS.md, docs/architecture.md, docs/decisions.md, docs/testing.md and the code from earlier phases. If the
+   current state differs from the description above, tell me before you continue.
+2. Teach before building. Ask what I already know, explain the concepts in section 15 with ChessDNA examples, and have
+   me explain the main ones back.
+3. Give me the problems in section 15 one at a time, and wait for my idea. This prompt already contains some answers.
+   Do not quote them before I have tried. Test my idea with a concrete case that could break it.
+4. Build one small piece at a time, usually one to three files, and stop after each. Never build the whole phase at once.
+5. I may write any piece myself. Tasks marked ✍️ are always mine. Give me the signature, inputs, outputs and failing
+   tests, without the solution, and wait. Then review my code without rewriting it.
+6. If I am stuck, give one hint level at a time: a question, the concept, the steps in words, a similar example. Show the
+   solution only when I say "show me the solution".
+7. After each piece you write, explain what it does, why it is built this way and what would break without it. Then ask me
+   to predict a result before we run it.
+8. Implement only this phase. Reuse existing components, keep working behavior, and avoid unnecessary abstractions.
+9. Never invent results, datasets, APIs or numbers. Look up current documentation when you are unsure.
+10. If you have repository access, work directly on a new branch. If you only have chat access, return complete file
+    contents with exact paths and the commands to run, one piece at a time.
+11. Run all available tests. Report any test you could not run, and why.
+12. Close the phase with interview-style questions, one at a time. Write what I missed under "Concepts to repeat" in
+    PROGRESS.md. Update the other documents if this phase changed what they describe.
+13. Finish with files created and changed, decisions and reasons, how I can verify the work, and remaining limitations.
+
+Start with step 1, then step 2. Do not write code in your first answer.

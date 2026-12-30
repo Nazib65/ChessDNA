@@ -1,6 +1,6 @@
 # Phase prompts
 
-Paste one file at a time into a new Claude Code session, in order. Do the tasks marked ✍️ yourself first.
+Paste one file at a time into a new Claude Code session, in order. Each session starts with teaching, not code. You solve the main problems, and you may write any piece yourself. The rules are in [CLAUDE.md](../../CLAUDE.md).
 
 | Phase | Prompt |
 |---|---|

@@ -180,6 +180,7 @@ Do this before merging.
 - [ ] All commands of the phase ran, and I read the output
 - [ ] I checked every box under "Definition of Done"
 - [ ] I explained each new file in two sentences without looking
+- [ ] I solved the phase's problems myself, or can explain the solution I was shown
 - [ ] I broke one line on purpose, and the test I expected failed
 - [ ] I tried the feature by hand, including one wrong input
 - [ ] No secrets, usernames or data files are in the diff

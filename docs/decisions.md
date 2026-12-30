@@ -35,7 +35,7 @@ Everything is `planned` today. Longer notes on single decisions go into `docs/ad
 | [D-19](#d-19-lichess-login-and-jwt-cookies) | Lichess login and JWT cookies | 13 | planned |
 | [D-20](#d-20-one-server) | One server | 14 | planned |
 | [D-21](#d-21-gpl-30-license) | GPL-3.0 license | 0 | planned |
-| [D-22](#d-22-ai-writes-most-code) | AI writes most code | all | planned |
+| [D-22](#d-22-guided-building-the-owner-solves-the-problems) | Guided building, the owner solves the problems | all | planned |
 
 [Not included on purpose](#not-included-on-purpose) · [Template](#template-for-new-decisions)
 
@@ -222,13 +222,13 @@ Everything is `planned` today. Longer notes on single decisions go into `docs/ad
 - **Cost:** anyone who distributes a changed version must publish its source.
 - **Reconsider if:** those components are replaced.
 
-### D-22: AI writes most code
+### D-22: Guided building, the owner solves the problems
 
 - **Problem:** typing everything takes too long. Only reviewing teaches too little.
-- **Decision:** AI writes most code. Seven core pieces are written by hand, and each phase ends with a review that includes explaining files from memory.
-- **Alternatives:** write everything, or review everything.
-- **Cost:** about 25 to 30 extra hours.
-- **Reconsider if:** you notice that you cannot explain merged code. Then write more by hand.
+- **Decision:** the assistant teaches first, presents problems instead of solutions, and gives hints step by step. The owner solves the engineering problems and may write any piece. Seven core pieces are always written by the owner, and routine code by the assistant.
+- **Alternatives:** AI builds each phase in one go. The owner writes everything.
+- **Cost:** slower than the hour estimates, which assume that AI writes most code.
+- **Reconsider if:** phases take so long that the project stalls. Then hand over more routine code, not the problems.
 
 ---
 

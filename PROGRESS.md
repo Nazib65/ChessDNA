@@ -1,7 +1,7 @@
 # Progress
 
 **Current phase:** 0, Repository, tooling and CI foundation (not started)
-**Next action:** paste the [Phase 0 prompt](docs/prompts/phase-00-repository-tooling-and-ci-foundation.md) into a new Claude Code session
+**Next action:** paste the [Phase 0 prompt](docs/prompts/phase-00-repository-tooling-and-ci-foundation.md) into a new Claude Code session. It starts with teaching, not code
 **Blocked by:** nothing
 **Last updated:** 2026-12-29
 
@@ -10,7 +10,7 @@
 - Update it at the end of every work session. It takes two minutes.
 - A phase is **done** only when every box under "Definition of Done" in [PROJECT_PLAN.md](PROJECT_PLAN.md) is checked. Code that exists but is not verified is **in progress**.
 - Status words: `not started`, `in progress`, `done`, `dropped`.
-- Write real hours. After Phase 2, compare them with the estimates and correct the rest.
+- Write real hours. The estimates assume that AI writes most code, so writing more yourself takes longer. After Phase 2, correct the rest.
 
 ## Finished so far
 
@@ -61,7 +61,7 @@ Dates are a pace guide, not deadlines.
 
 ## Written by hand ✍️
 
-You write these yourself, because interviewers will ask about them.
+You always write these yourself, because interviewers will ask about them. You may write anything else too.
 
 - [ ] Database schema and first migration (tasks 1.1, 1.2, 1.5, 1.7)
 - [ ] Job-claiming SQL (3.3)
@@ -70,6 +70,20 @@ You write these yourself, because interviewers will ask about them.
 - [ ] Time-based split and leakage tests (8.6, 8.7)
 - [ ] NDCG function (15.6)
 - [ ] PyTorch training loop (17.5)
+
+**Also written by me**
+
+| Date | Piece | What I learned |
+|---|---|---|
+| | | |
+
+## Concepts to repeat
+
+Questions I missed or answered vaguely. The assistant asks one or two of them at the start of each session. Remove a row after two good answers on different days.
+
+| Added | Concept | Question | Good answers |
+|---|---|---|---|
+| | | | |
 
 ## Results
 
