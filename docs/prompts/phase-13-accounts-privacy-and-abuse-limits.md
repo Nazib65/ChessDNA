@@ -40,7 +40,7 @@ Make the app safe for people other than you. Users log in with Lichess, see only
 - [ ] **13.3 Replace `get_current_user()`** in `api/deps.py`. The development user stays available only outside production.
 - [ ] **13.4 Protect changing requests** by checking the `Origin` header on `POST` and `DELETE`, in addition to `SameSite`.
 - [ ] **13.5 Import only your own games.** `POST /imports` always uses the logged-in username.
-- [ ] **13.6 Test authorization automatically.** `tests/contract/test_authorization.py` goes through all routes in the OpenAPI schema. Without login each returns 401, except a short public list. With another user's ID each returns 404. New routes are covered automatically.
+- [ ] **13.6 Test authorization automatically.** `tests/contract/test_authorization.py` goes through all routes in the OpenAPI schema. Without login each returns 401, except a short public list. With another user's ID, including what-if job IDs, each returns 404. New routes are covered automatically.
 - [ ] **13.7 Add limits** in `api/ratelimit.py` with Redis counters:
 
 | Action | Limit per user | Reason |
@@ -118,8 +118,8 @@ Working Lichess login, isolated users, export, deletion, limits and a privacy pa
     docker compose up -d --build --wait
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -131,5 +131,7 @@ Working Lichess login, isolated users, export, deletion, limits and a privacy pa
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.

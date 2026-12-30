@@ -32,6 +32,7 @@ Train your own PyTorch model that predicts the move a human at a given rating wo
 - **Tools:** your RTX 4050 (6 GB). Kaggle or Colab for longer runs
 
 ## 6. Implementation requirements
+- [ ] **17.0 Separate the PyTorch builds.** The `human` group uses the CPU build and the `train` group the CUDA build. Declare them as conflicting groups in `pyproject.toml`, so uv can lock both.
 - [ ] **17.1 Encode positions** in `ml/movemodel/encode.py`.
   - Input: 12 piece planes, castling and en passant planes, always from the side to move's point of view. For Black, flip the board and swap colors.
   - Extra inputs: own rating, opponent rating, clock share.
@@ -121,8 +122,8 @@ Encoded data, three tested models, equal-budget comparison, final training run a
     uv run --group train python -m ml.movemodel.evaluate --split test
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -134,5 +135,7 @@ Encoded data, three tested models, equal-budget comparison, final training run a
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.

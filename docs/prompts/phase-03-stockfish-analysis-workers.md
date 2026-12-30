@@ -32,6 +32,8 @@ Analyze imported games in the background and mark the user's mistakes. This phas
 - **Tools:** Stockfish 19, downloaded in the Docker build with a checked SHA-256
 
 ## 6. Implementation requirements
+Analysis runs in its own `worker-analysis` container, separate from `worker-imports`.
+
 - [ ] **3.1 Write the score math** in `src/chessdna/engine/scoring.py`.
   - `win_prob_white(cp, mate) -> float` uses `1 / (1 + exp(-0.00368208 * cp))` with `cp` limited to ±1000. A mate for White is 1.0, against White 0.0.
   - `win_prob_for(side, cp, mate) -> float` is the only place where the point of view changes.
@@ -52,6 +54,7 @@ Analyze imported games in the background and mark the user's mistakes. This phas
 - [ ] **3.7 Add recovery.** `uv run python -m chessdna.cli requeue-analysis` finds jobs that are `queued` or stale in Postgres and enqueues them again. This also repairs a lost Redis.
 - [ ] **3.8 Add the endpoints.** `POST /games/{id}/analysis` returns 202, or 200 if already done. `GET /games/{id}/analysis` returns status, evaluations by ply and mistakes.
 - [ ] **3.9 Measure throughput** with `chessdna.cli bench-analysis --games 10` for 1, 3, 5 and 6 workers. Save the table to `docs/results/engine-throughput.md`.
+- [ ] **3.10 Make tests runnable in the container.** Add a `dev` build target to `docker/worker.Dockerfile` that includes test libraries, and mount `tests/` in `compose.yaml`. The production image must contain neither. Register the marker `engine` and skip it by default in `pyproject.toml`, so `uv run pytest` works on Windows without Stockfish.
 
 ## 7. Files
 **New files**
@@ -121,8 +124,8 @@ Evaluations for every position, graded mistakes, two endpoints, a recovery comma
     uv run python -m chessdna.cli requeue-analysis
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -134,5 +137,7 @@ Evaluations for every position, graded mistakes, two endpoints, a recovery comma
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.

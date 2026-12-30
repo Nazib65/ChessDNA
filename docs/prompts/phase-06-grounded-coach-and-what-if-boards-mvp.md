@@ -50,6 +50,7 @@ Explain a mistake in plain language using only facts from Phase 5, and answer "w
   - Return the line in UCI and SAN, the win-probability change, facts for the move, and arrows.
   - If the move is fine, say so. Not every question has a refutation.
   - `POST /positions/{id}/what-if` returns 202 and a job ID. `GET /what-if/{job_id}` returns the result.
+  - Save the user ID with the job. Anyone else who asks for it gets 404.
 - [ ] **6.10 Build the UI:** `CoachPanel.tsx` shows the message, and each claim links to its fact and squares. `WhatIfBoard.tsx` opens when the user tries a move and plays the line step by step.
 - [ ] **6.11 Add a separate `worker-interactive` container,** so what-if requests never wait behind long imports.
 
@@ -86,6 +87,7 @@ Explain a mistake in plain language using only facts from Phase 5, and answer "w
 ## 10. Error handling
 - Any LLM problem leads to the fallback, with the reason stored in the message row.
 - An illegal what-if move returns 422 with code illegal_move.
+- An unknown, expired or foreign what-if job returns 404 with code job_not_found.
 - Never log prompts together with API keys.
 
 ## 11. Tests
@@ -93,6 +95,7 @@ Explain a mistake in plain language using only facts from Phase 5, and answer "w
 - **Unit, service with a fake LLM:** first answer bad and second good gives two calls and a verified message. Two bad answers give the fallback.
 - **Failure scenarios:** timeout, 429, invalid JSON and used-up daily limit all end in a fallback, never in a 500.
 - **Integration:** a what-if move that hangs the queen returns a line that captures it.
+- **Security:** user B requests user A's what-if job and gets 404.
 - **Edge cases:** the played move was mate, the what-if move is illegal (422), the what-if move is the best move.
 - **CI:** always uses the fake LLM. Real calls run only by hand.
 - **Manual:** read 20 explanations next to the board and note every wrong sentence. These notes become your first eval cases.
@@ -123,8 +126,8 @@ A working MVP: verified explanations, a fallback, what-if lines on a side board,
     npm --prefix web run test ; npm --prefix web run e2e
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -136,5 +139,7 @@ A working MVP: verified explanations, a fallback, what-if lines on a side board,
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.

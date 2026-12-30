@@ -18,14 +18,14 @@ Shared rules:
 - Fair play: finished games only. Opponent usernames are never stored.
 
 ## 3. Current state
-The repository contains only PROJECT_PLAN.md and docs/prompts/. No application code exists.
+The repository contains only documents: PROJECT_PLAN.md, PROGRESS.md, README.md and docs/. No application code exists.
 
 ## 4. Objective
 Create a repository where one command starts Postgres, Redis and an API, and where every push is tested. Later phases then add features instead of fixing setup. It also locks Python 3.12, which Maia-2 needs in Phase 12.
 
 ## 5. Dependencies
 - **Previous phases:** none
-- **Existing files:** `PROJECT_PLAN.md` and `docs/prompts/`
+- **Existing files:** `PROJECT_PLAN.md`, `PROGRESS.md`, `README.md` and `docs/`
 - **Libraries:** fastapi, uvicorn, pydantic-settings, sqlalchemy, psycopg, redis, structlog. Development: pytest, httpx, ruff, mypy
 - **External services:** GitHub
 - **Environment variables:** `ENVIRONMENT`, `DATABASE_URL`, `REDIS_URL`, `LOG_LEVEL`
@@ -42,7 +42,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - [ ] **0.6 Write the Compose file.** Services: `postgres` (image `pgvector/pgvector:pg17`, named volume), `redis`, `api`. Add health checks, and make `api` wait for both. Bind ports to `127.0.0.1` only.
 - [ ] **0.7 Limit Docker memory.** Set WSL memory to 8 GB in `C:\Users\<you>\.wslconfig`, so Docker cannot take all 16 GB. This file is outside the repository, so document it in the README.
 - [ ] **0.8 Add CI.** `.github/workflows/ci.yml` runs `ruff check`, `ruff format --check`, `mypy src` and `pytest`, with Postgres and Redis as service containers.
-- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `data/`, `artifacts/`, `.env`), and `CLAUDE.md` with the project conventions from this plan.
+- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `/data/`, `/artifacts/` and `.env`), and `CLAUDE.md` with the project conventions from this plan. Keep the leading slashes: a plain `data/` would also hide `ml/data/` and `docs/data/`. `README.md` already exists, so only add the quick start.
 
 ## 7. Files
 **New files**
@@ -55,9 +55,9 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - `compose.yaml`, `docker/api.Dockerfile` — local stack
 - `.github/workflows/ci.yml` — CI
 - `tests/unit/test_config.py`, `tests/integration/test_health.py` — tests
-- `README.md`, `LICENSE`, `CLAUDE.md`, `.env.example`, `.gitignore`
+- `LICENSE`, `CLAUDE.md`, `.env.example`, `.gitignore`, `.gitattributes`
 
-**Modified files:** none
+**Modified files:** `README.md`, `PROGRESS.md`
 
 **Generated artifacts:** Docker images
 
@@ -88,6 +88,7 @@ Avoid these mistakes:
 
 - Using the installed Python 3.14. Maia-2 will not install on it.
 - Committing `.env`. Commit only `.env.example`.
+- Writing `data/` instead of `/data/` in `.gitignore`. Git then ignores every folder with that name.
 - Using `localhost` inside a container. Services reach each other by name, such as `postgres`.
 - Windows line endings breaking shell scripts in Linux containers. Add a `.gitattributes` rule for `*.sh`.
 
@@ -100,6 +101,7 @@ A running stack with three healthy containers, two working endpoints, passing te
 - [ ] `/ready` returns 503 when Redis is stopped
 - [ ] CI is green on GitHub
 - [ ] `git ls-files` shows no secrets, data or model files
+- [ ] `git check-ignore ml/data/x.py` prints nothing, and `git check-ignore data/x` prints the path
 
 ## 14. Commands
     uv sync
@@ -109,8 +111,8 @@ A running stack with three healthy containers, two working endpoints, passing te
     curl http://localhost:8000/api/v1/ready
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -122,5 +124,7 @@ A running stack with three healthy containers, two working endpoints, passing te
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.

@@ -38,6 +38,7 @@ Turn one Lichess month into clean Parquet tables that every model can train on, 
 - [ ] **8.3 Sample players, not games.** Keep a game if `hash(player) % 100 < P` for White or Black, or if it has evaluations. Record which rule matched in `sample_reason`. Start with `P = 5`. Replace usernames with salted hashes before writing.
 - [ ] **8.4 Write `games.parquet`:** `game_id`, `player_white_hash`, `player_black_hash`, ratings, `initial_s`, `increment_s`, `speed`, `result`, `termination`, `started_at`, `eco`, `has_evals`, `sample_reason`, `moves_uci`, `clocks_s`, `evals_cp`, `evals_mate`.
 - [ ] **8.5 Write `positions.parquet`** with `ml/data/build_positions.py`, only for games with evaluations. Columns: `game_id`, `ply`, `epd`, `player_hash`, `rating`, `clock_before_s`, `phase`, `win_prob_before`, `win_prob_after`, `drop`, `is_blunder`, `move_uci`. Use the Phase 3 scoring functions. Run with several processes and write one file per chunk.
+- [ ] **8.5b Keep the test runs separate.** Exclude `tests/ml` from the default pytest paths, because it needs the `ml` packages. CI runs it as its own job.
 - [ ] ✍️ **8.6 Write the split** in `ml/data/splits.py`: `assign_split(started_at) -> "train" | "calib" | "test"`. March 1 to 20 is training, 21 to 24 calibration, 25 to 31 test. Also provide `is_holdout_player(player_hash)`, which reserves 10% of players for testing on unseen people.
 - [ ] ✍️ **8.7 Write the leakage tests** in `tests/ml/test_leakage.py`. No game in two splits. Every training game is earlier than every test game. No holdout player appears in training.
 - [ ] **8.8 Explore the data** in `ml/data/eda.py` and write `docs/data/eda-2018-03.md`. Answer:
@@ -54,7 +55,7 @@ Turn one Lichess month into clean Parquet tables that every model can train on, 
 - `tests/fixtures/pgn/mini.pgn` — 30 games covering all filter rules
 - `docs/data/lichess-2018-03.md`, `docs/data/eda-2018-03.md`
 
-**Modified files:** `pyproject.toml` (`ml` group), `.env.example`
+**Modified files:** `pyproject.toml` (`ml` group, test paths), `.env.example`, `.github/workflows/ci.yml`
 
 **Generated artifacts:** `data/raw/*.zst`, `data/processed/2018-03/games/*.parquet`, `data/processed/2018-03/positions/*.parquet`, `data/processed/2018-03/manifest.json`
 
@@ -112,8 +113,8 @@ Two Parquet datasets with a manifest, passing leakage tests, an exploration repo
     uv run --group ml python -m ml.data.build_positions --month 2018-03 --workers 5
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -125,5 +126,7 @@ Two Parquet datasets with a manifest, passing leakage tests, an exploration repo
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.

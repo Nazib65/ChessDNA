@@ -6,11 +6,28 @@
 
 **Contents**
 
+- [Project documents](#project-documents)
 - [Start here: decisions that shape the plan](#start-here-decisions-that-shape-the-plan)
 - [Part 1: Project analysis](#part-1-project-analysis)
 - [Part 2: Phases 0 to 18](#part-2-phase-by-phase-roadmap)
 - [Part 3: Which engineering areas apply](#part-3-which-engineering-areas-apply)
 - [Part 4: Execution plan](#part-4-execution-plan)
+
+---
+
+# Project documents
+
+| Document | Answers | Update it |
+|---|---|---|
+| [PROJECT_PLAN.md](PROJECT_PLAN.md) | What will be built, and in which order? | When scope or order changes |
+| [PROGRESS.md](PROGRESS.md) | Where am I now? | At the end of each work session |
+| [docs/architecture.md](docs/architecture.md) | How do the parts work together? | When a component or data flow changes |
+| [docs/decisions.md](docs/decisions.md) | Why was it built this way? | When you make or reverse a decision |
+| [docs/learning.md](docs/learning.md) | What must I understand? | When you can explain a concept |
+| [docs/testing.md](docs/testing.md) | How do I know it works? | When a test type or gate is added |
+| [README.md](README.md) | What is this, for visitors? | When a feature works or a result is measured |
+
+`docs/adr/` holds longer notes on single decisions. `docs/decisions.md` is the overview.
 
 ---
 
@@ -41,7 +58,7 @@ The seven ✍️ pieces:
 
 1. Explain each new file out loud in two sentences without looking at it.
 2. Break one line on purpose and predict which test fails. If none fails, you found a missing test.
-3. Write three to five lines in `docs/adr/` about the main decision, in your own words.
+3. Write three to five lines about the main decision in your own words, and add it to `docs/decisions.md`.
 
 If you cannot do step 1 for a file, that file is not reviewed yet.
 
@@ -239,6 +256,7 @@ flowchart LR
         API[FastAPI]
         PG[(PostgreSQL<br/>+ pgvector)]
         RD[(Redis)]
+        WM[Import worker]
         WA[Analysis worker]
         WI[Interactive worker]
         FACTS[Fact engine<br/>python-chess]
@@ -257,9 +275,11 @@ flowchart LR
     WEB -->|HTTPS JSON| API
     API --> PG
     API -->|enqueue| RD
+    RD --> WM
     RD --> WA
     RD --> WI
-    WA -->|games| LI
+    WM -->|games| LI
+    WM --> PG
     WA -->|Stockfish| PG
     WI -->|Stockfish what-if| PG
     API --> COACH
@@ -276,7 +296,8 @@ flowchart LR
 |---|---|---|
 | Web app | Shows boards, profile and chat | Decide chess truth |
 | API | Validates input, checks ownership, reads data, enqueues jobs | Run Stockfish inside a request |
-| Analysis worker | Imports and analyzes games, runs models | Serve HTTP |
+| Import worker | Downloads games from Lichess, one request at a time | Run Stockfish |
+| Analysis worker | Analyzes games, runs models | Serve HTTP, call Lichess |
 | Interactive worker | Short what-if searches | Take long batch jobs |
 | Fact engine | Pure functions from board to facts | Call the network, database or LLM |
 | Coach service | Builds facts, calls the LLM, applies the verifier | Return unchecked claims |
@@ -361,7 +382,7 @@ These names stay the same in every phase.
 | Topic | Design |
 |---|---|
 | Caching | Engine results in Postgres (permanent). Redis only for rate-limit counters and short profile caches |
-| Files | Datasets in `data/`, models in `artifacts/`. Both ignored by git |
+| Files | Datasets in `/data/`, models in `/artifacts/`, both at the top level and ignored by git |
 | Lichess returns 429 | Stop, wait 60 seconds, resume from the last saved game |
 | Worker dies mid-job | A job locked for over 15 minutes becomes available again |
 | Engine crashes | Restart it, retry the job up to 3 times, then mark it `failed` with the reason |
@@ -392,6 +413,7 @@ One EC2 instance runs the same Compose stack behind Caddy, which provides HTTPS.
 ```text
 ChessDNA/
 ├── PROJECT_PLAN.md
+├── PROGRESS.md
 ├── README.md
 ├── LICENSE
 ├── CLAUDE.md
@@ -399,10 +421,12 @@ ChessDNA/
 ├── uv.lock
 ├── .python-version
 ├── .env.example
+├── .gitignore
+├── .gitattributes
 ├── compose.yaml
 ├── compose.prod.yaml
 ├── alembic.ini
-├── .github/workflows/ci.yml
+├── .github/workflows/  (ci.yml, deploy.yml)
 ├── docker/
 │   ├── api.Dockerfile
 │   ├── worker.Dockerfile
@@ -411,6 +435,7 @@ ChessDNA/
 ├── src/chessdna/
 │   ├── config.py
 │   ├── logging.py
+│   ├── metrics.py
 │   ├── cli.py
 │   ├── db/            (base.py, session.py, models.py)
 │   ├── lichess/       (client.py, parser.py)
@@ -419,24 +444,33 @@ ChessDNA/
 │   ├── jobs/          (queues.py, tasks.py, worker.py)
 │   ├── facts/         (types.py, pieces.py, pawns.py, king.py, line.py, extract.py, bundle.py)
 │   ├── coach/         (schemas.py, prompts.py, llm.py, service.py, verify.py, fallback.py, socratic.py, tools.py)
-│   ├── habits/        (motif_features.py, motifs.py, context.py, embedding.py, retrieval.py, profile.py)
+│   ├── habits/        (motif_features.py, motifs.py, context.py, embedding.py, retrieval.py, profile.py, data/)
 │   ├── blunder/       (features.py, predictor.py)
 │   ├── human/         (maia.py)
 │   ├── recommend/     (features.py, ranker.py)
 │   ├── auth/          (lichess_oauth.py, sessions.py)
 │   └── api/           (main.py, deps.py, errors.py, schemas.py, ratelimit.py, routers/)
 ├── ml/
-│   ├── data/          (download.py, build_games.py, build_positions.py, splits.py)
-│   ├── motif/         (build.py, train.py, evaluate.py)
+│   ├── data/          (download.py, build_games.py, build_positions.py, splits.py, eda.py)
+│   ├── motif/         (build.py, train.py, evaluate.py, label_real.py)
 │   ├── blunder/       (build.py, train.py, evaluate.py)
 │   ├── recommend/     (build.py, metrics.py, train.py, evaluate.py)
-│   ├── movemodel/     (encode.py, dataset.py, models.py, train.py, evaluate.py)
+│   ├── movemodel/     (encode.py, dataset.py, models.py, train.py, evaluate.py, maia_check.py, configs/)
 │   └── monitoring/    (drift.py)
-├── evals/coach/       (cases.py, oracle.py, run.py, baseline.py, score.py, label.py, report.py)
+├── evals/coach/       (cases.py, oracle.py, run.py, baseline.py, score.py, label.py, report.py, socratic.py)
 ├── web/               (Next.js app: src/app, src/components, src/lib)
+├── deploy/            (Caddyfile, deploy, backup and restore scripts, monitoring)
 ├── load/locustfile.py
+├── notebooks/kaggle_train.ipynb
 ├── tests/             (unit, property, integration, contract, ml, fixtures)
-├── docs/              (prompts, adr, data, results)
+├── docs/
+│   ├── architecture.md
+│   ├── decisions.md
+│   ├── learning.md
+│   ├── testing.md
+│   ├── facts.md       (Phase 5)
+│   ├── runbook.md     (Phase 14)
+│   └── prompts/, adr/, data/, results/
 ├── data/              (ignored by git)
 └── artifacts/         (ignored by git)
 ```
@@ -459,7 +493,7 @@ ChessDNA/
 | `ml/` | Offline data and training. Never imported by the product | `artifacts/` | 8 |
 | `evals/coach/` | Hallucination measurement | CI, reports | 7 |
 | `web/` | User interface | Users | 4 |
-| `docs/adr/` | Short notes on decisions, in your words | You, in interviews | 0 |
+| `docs/decisions.md`, `docs/adr/` | Overview of all decisions, and longer notes on some | You, in interviews | 0, 1 |
 | `docs/data/`, `docs/results/` | Dataset notes and measured results | README, resume | 7, 8 |
 
 **The one structural rule:** `ml/` and `evals/` may import `chessdna`, but `chessdna` never imports them. Feature code lives in `chessdna`, so training and serving cannot drift apart.
@@ -498,7 +532,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 ## 🔗 Prerequisites and Dependencies
 
 - **Previous phases:** none
-- **Existing files:** `PROJECT_PLAN.md` and `docs/prompts/`
+- **Existing files:** `PROJECT_PLAN.md`, `PROGRESS.md`, `README.md` and `docs/`
 - **Libraries:** fastapi, uvicorn, pydantic-settings, sqlalchemy, psycopg, redis, structlog. Development: pytest, httpx, ruff, mypy
 - **External services:** GitHub
 - **Environment variables:** `ENVIRONMENT`, `DATABASE_URL`, `REDIS_URL`, `LOG_LEVEL`
@@ -511,7 +545,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - `GET /api/v1/health` and `GET /api/v1/ready`
 - JSON logs that carry a `request_id`
 - A CI workflow that runs lint, type checks and tests on every push
-- GPL-3.0 license and a short README
+- GPL-3.0 license, and a working quick start in the README
 
 ## 🔧 Step-by-Step Implementation Tasks
 
@@ -525,7 +559,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - [ ] **0.6 Write the Compose file.** Services: `postgres` (image `pgvector/pgvector:pg17`, named volume), `redis`, `api`. Add health checks, and make `api` wait for both. Bind ports to `127.0.0.1` only.
 - [ ] **0.7 Limit Docker memory.** Set WSL memory to 8 GB in `C:\Users\<you>\.wslconfig`, so Docker cannot take all 16 GB. This file is outside the repository, so document it in the README.
 - [ ] **0.8 Add CI.** `.github/workflows/ci.yml` runs `ruff check`, `ruff format --check`, `mypy src` and `pytest`, with Postgres and Redis as service containers.
-- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `data/`, `artifacts/`, `.env`), and `CLAUDE.md` with the project conventions from this plan.
+- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `/data/`, `/artifacts/` and `.env`), and `CLAUDE.md` with the project conventions from this plan. Keep the leading slashes: a plain `data/` would also hide `ml/data/` and `docs/data/`. `README.md` already exists, so only add the quick start.
 
 ## 🏗️ Technical Design Decisions
 
@@ -547,9 +581,9 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - `compose.yaml`, `docker/api.Dockerfile` — local stack
 - `.github/workflows/ci.yml` — CI
 - `tests/unit/test_config.py`, `tests/integration/test_health.py` — tests
-- `README.md`, `LICENSE`, `CLAUDE.md`, `.env.example`, `.gitignore`
+- `LICENSE`, `CLAUDE.md`, `.env.example`, `.gitignore`, `.gitattributes`
 
-**Modified files:** none
+**Modified files:** `README.md`, `PROGRESS.md`
 
 **Generated artifacts:** Docker images
 
@@ -565,6 +599,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 
 - Using the installed Python 3.14. Maia-2 will not install on it.
 - Committing `.env`. Commit only `.env.example`.
+- Writing `data/` instead of `/data/` in `.gitignore`. Git then ignores every folder with that name.
 - Using `localhost` inside a container. Services reach each other by name, such as `postgres`.
 - Windows line endings breaking shell scripts in Linux containers. Add a `.gitattributes` rule for `*.sh`.
 
@@ -575,6 +610,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - [ ] `/ready` returns 503 when Redis is stopped
 - [ ] CI is green on GitHub
 - [ ] `git ls-files` shows no secrets, data or model files
+- [ ] `git check-ignore ml/data/x.py` prints nothing, and `git check-ignore data/x` prints the path
 
 ## 🧠 Prompt to Feed Into Claude Code / ChatGPT / Codex
 
@@ -601,14 +637,14 @@ Shared rules:
 - Fair play: finished games only. Opponent usernames are never stored.
 
 ## 3. Current state
-The repository contains only PROJECT_PLAN.md and docs/prompts/. No application code exists.
+The repository contains only documents: PROJECT_PLAN.md, PROGRESS.md, README.md and docs/. No application code exists.
 
 ## 4. Objective
 Create a repository where one command starts Postgres, Redis and an API, and where every push is tested. Later phases then add features instead of fixing setup. It also locks Python 3.12, which Maia-2 needs in Phase 12.
 
 ## 5. Dependencies
 - **Previous phases:** none
-- **Existing files:** `PROJECT_PLAN.md` and `docs/prompts/`
+- **Existing files:** `PROJECT_PLAN.md`, `PROGRESS.md`, `README.md` and `docs/`
 - **Libraries:** fastapi, uvicorn, pydantic-settings, sqlalchemy, psycopg, redis, structlog. Development: pytest, httpx, ruff, mypy
 - **External services:** GitHub
 - **Environment variables:** `ENVIRONMENT`, `DATABASE_URL`, `REDIS_URL`, `LOG_LEVEL`
@@ -625,7 +661,7 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - [ ] **0.6 Write the Compose file.** Services: `postgres` (image `pgvector/pgvector:pg17`, named volume), `redis`, `api`. Add health checks, and make `api` wait for both. Bind ports to `127.0.0.1` only.
 - [ ] **0.7 Limit Docker memory.** Set WSL memory to 8 GB in `C:\Users\<you>\.wslconfig`, so Docker cannot take all 16 GB. This file is outside the repository, so document it in the README.
 - [ ] **0.8 Add CI.** `.github/workflows/ci.yml` runs `ruff check`, `ruff format --check`, `mypy src` and `pytest`, with Postgres and Redis as service containers.
-- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `data/`, `artifacts/`, `.env`), and `CLAUDE.md` with the project conventions from this plan.
+- [ ] **0.9 Add project documents.** `LICENSE` (GPL-3.0 text), `README.md`, `.env.example`, `.gitignore` (must include `/data/`, `/artifacts/` and `.env`), and `CLAUDE.md` with the project conventions from this plan. Keep the leading slashes: a plain `data/` would also hide `ml/data/` and `docs/data/`. `README.md` already exists, so only add the quick start.
 
 ## 7. Files
 **New files**
@@ -638,9 +674,9 @@ Create a repository where one command starts Postgres, Redis and an API, and whe
 - `compose.yaml`, `docker/api.Dockerfile` — local stack
 - `.github/workflows/ci.yml` — CI
 - `tests/unit/test_config.py`, `tests/integration/test_health.py` — tests
-- `README.md`, `LICENSE`, `CLAUDE.md`, `.env.example`, `.gitignore`
+- `LICENSE`, `CLAUDE.md`, `.env.example`, `.gitignore`, `.gitattributes`
 
-**Modified files:** none
+**Modified files:** `README.md`, `PROGRESS.md`
 
 **Generated artifacts:** Docker images
 
@@ -671,6 +707,7 @@ Avoid these mistakes:
 
 - Using the installed Python 3.14. Maia-2 will not install on it.
 - Committing `.env`. Commit only `.env.example`.
+- Writing `data/` instead of `/data/` in `.gitignore`. Git then ignores every folder with that name.
 - Using `localhost` inside a container. Services reach each other by name, such as `postgres`.
 - Windows line endings breaking shell scripts in Linux containers. Add a `.gitattributes` rule for `*.sh`.
 
@@ -683,6 +720,7 @@ A running stack with three healthy containers, two working endpoints, passing te
 - [ ] `/ready` returns 503 when Redis is stopped
 - [ ] CI is green on GitHub
 - [ ] `git ls-files` shows no secrets, data or model files
+- [ ] `git check-ignore ml/data/x.py` prints nothing, and `git check-ignore data/x` prints the path
 
 ## 14. Commands
     uv sync
@@ -692,8 +730,8 @@ A running stack with three healthy containers, two working endpoints, passing te
     curl http://localhost:8000/api/v1/ready
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -705,7 +743,9 @@ A running stack with three healthy containers, two working endpoints, passing te
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -950,8 +990,8 @@ Seven tables created by one reversible migration, matching models, constraint te
     uv run python -m chessdna.cli seed-synthetic --games 2000
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -963,7 +1003,9 @@ Seven tables created by one reversible migration, matching models, constraint te
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -1219,8 +1261,8 @@ Real games in Postgres, four endpoints, a worker container and a test suite that
     curl http://localhost:8000/api/v1/games?limit=5
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -1232,7 +1274,9 @@ Real games in Postgres, four endpoints, a worker container and a test suite that
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -1284,6 +1328,8 @@ Analyze imported games in the background and mark the user's mistakes. This phas
 
 ## 🔧 Step-by-Step Implementation Tasks
 
+Analysis runs in its own `worker-analysis` container, separate from `worker-imports`.
+
 - [ ] **3.1 Write the score math** in `src/chessdna/engine/scoring.py`.
   - `win_prob_white(cp, mate) -> float` uses `1 / (1 + exp(-0.00368208 * cp))` with `cp` limited to ±1000. A mate for White is 1.0, against White 0.0.
   - `win_prob_for(side, cp, mate) -> float` is the only place where the point of view changes.
@@ -1304,6 +1350,7 @@ Analyze imported games in the background and mark the user's mistakes. This phas
 - [ ] **3.7 Add recovery.** `uv run python -m chessdna.cli requeue-analysis` finds jobs that are `queued` or stale in Postgres and enqueues them again. This also repairs a lost Redis.
 - [ ] **3.8 Add the endpoints.** `POST /games/{id}/analysis` returns 202, or 200 if already done. `GET /games/{id}/analysis` returns status, evaluations by ply and mistakes.
 - [ ] **3.9 Measure throughput** with `chessdna.cli bench-analysis --games 10` for 1, 3, 5 and 6 workers. Save the table to `docs/results/engine-throughput.md`.
+- [ ] **3.10 Make tests runnable in the container.** Add a `dev` build target to `docker/worker.Dockerfile` that includes test libraries, and mount `tests/` in `compose.yaml`. The production image must contain neither. Register the marker `engine` and skip it by default in `pyproject.toml`, so `uv run pytest` works on Windows without Stockfish.
 
 ## 🏗️ Technical Design Decisions
 
@@ -1396,6 +1443,8 @@ Analyze imported games in the background and mark the user's mistakes. This phas
 - **Tools:** Stockfish 19, downloaded in the Docker build with a checked SHA-256
 
 ## 6. Implementation requirements
+Analysis runs in its own `worker-analysis` container, separate from `worker-imports`.
+
 - [ ] **3.1 Write the score math** in `src/chessdna/engine/scoring.py`.
   - `win_prob_white(cp, mate) -> float` uses `1 / (1 + exp(-0.00368208 * cp))` with `cp` limited to ±1000. A mate for White is 1.0, against White 0.0.
   - `win_prob_for(side, cp, mate) -> float` is the only place where the point of view changes.
@@ -1416,6 +1465,7 @@ Analyze imported games in the background and mark the user's mistakes. This phas
 - [ ] **3.7 Add recovery.** `uv run python -m chessdna.cli requeue-analysis` finds jobs that are `queued` or stale in Postgres and enqueues them again. This also repairs a lost Redis.
 - [ ] **3.8 Add the endpoints.** `POST /games/{id}/analysis` returns 202, or 200 if already done. `GET /games/{id}/analysis` returns status, evaluations by ply and mistakes.
 - [ ] **3.9 Measure throughput** with `chessdna.cli bench-analysis --games 10` for 1, 3, 5 and 6 workers. Save the table to `docs/results/engine-throughput.md`.
+- [ ] **3.10 Make tests runnable in the container.** Add a `dev` build target to `docker/worker.Dockerfile` that includes test libraries, and mount `tests/` in `compose.yaml`. The production image must contain neither. Register the marker `engine` and skip it by default in `pyproject.toml`, so `uv run pytest` works on Windows without Stockfish.
 
 ## 7. Files
 **New files**
@@ -1485,8 +1535,8 @@ Evaluations for every position, graded mistakes, two endpoints, a recovery comma
     uv run python -m chessdna.cli requeue-analysis
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -1498,7 +1548,9 @@ Evaluations for every position, graded mistakes, two endpoints, a recovery comma
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -1729,8 +1781,8 @@ Three working pages, a tested Board component, generated API types and one brows
     npm --prefix web run lint ; npm --prefix web run test ; npm --prefix web run e2e
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -1742,7 +1794,9 @@ Three working pages, a tested Board component, generated API types and one brows
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -2011,8 +2065,8 @@ Fourteen tested fact kinds, a ranked bundle, an endpoint and a facts panel.
     curl http://localhost:8000/api/v1/positions/1/facts
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -2024,7 +2078,9 @@ Fourteen tested fact kinds, a ranked bundle, an endpoint and a facts panel.
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -2092,6 +2148,7 @@ Explain a mistake in plain language using only facts from Phase 5, and answer "w
   - Return the line in UCI and SAN, the win-probability change, facts for the move, and arrows.
   - If the move is fine, say so. Not every question has a refutation.
   - `POST /positions/{id}/what-if` returns 202 and a job ID. `GET /what-if/{job_id}` returns the result.
+  - Save the user ID with the job. Anyone else who asks for it gets 404.
 - [ ] **6.10 Build the UI:** `CoachPanel.tsx` shows the message, and each claim links to its fact and squares. `WhatIfBoard.tsx` opens when the user tries a move and plays the line step by step.
 - [ ] **6.11 Add a separate `worker-interactive` container,** so what-if requests never wait behind long imports.
 
@@ -2126,6 +2183,7 @@ Explain a mistake in plain language using only facts from Phase 5, and answer "w
 - **Unit, service with a fake LLM:** first answer bad and second good gives two calls and a verified message. Two bad answers give the fallback.
 - **Failure scenarios:** timeout, 429, invalid JSON and used-up daily limit all end in a fallback, never in a 500.
 - **Integration:** a what-if move that hangs the queen returns a line that captures it.
+- **Security:** user B requests user A's what-if job and gets 404.
 - **Edge cases:** the played move was mate, the what-if move is illegal (422), the what-if move is the best move.
 - **CI:** always uses the fake LLM. Real calls run only by hand.
 - **Manual:** read 20 explanations next to the board and note every wrong sentence. These notes become your first eval cases.
@@ -2204,6 +2262,7 @@ Explain a mistake in plain language using only facts from Phase 5, and answer "w
   - Return the line in UCI and SAN, the win-probability change, facts for the move, and arrows.
   - If the move is fine, say so. Not every question has a refutation.
   - `POST /positions/{id}/what-if` returns 202 and a job ID. `GET /what-if/{job_id}` returns the result.
+  - Save the user ID with the job. Anyone else who asks for it gets 404.
 - [ ] **6.10 Build the UI:** `CoachPanel.tsx` shows the message, and each claim links to its fact and squares. `WhatIfBoard.tsx` opens when the user tries a move and plays the line step by step.
 - [ ] **6.11 Add a separate `worker-interactive` container,** so what-if requests never wait behind long imports.
 
@@ -2240,6 +2299,7 @@ Explain a mistake in plain language using only facts from Phase 5, and answer "w
 ## 10. Error handling
 - Any LLM problem leads to the fallback, with the reason stored in the message row.
 - An illegal what-if move returns 422 with code illegal_move.
+- An unknown, expired or foreign what-if job returns 404 with code job_not_found.
 - Never log prompts together with API keys.
 
 ## 11. Tests
@@ -2247,6 +2307,7 @@ Explain a mistake in plain language using only facts from Phase 5, and answer "w
 - **Unit, service with a fake LLM:** first answer bad and second good gives two calls and a verified message. Two bad answers give the fallback.
 - **Failure scenarios:** timeout, 429, invalid JSON and used-up daily limit all end in a fallback, never in a 500.
 - **Integration:** a what-if move that hangs the queen returns a line that captures it.
+- **Security:** user B requests user A's what-if job and gets 404.
 - **Edge cases:** the played move was mate, the what-if move is illegal (422), the what-if move is the best move.
 - **CI:** always uses the fake LLM. Real calls run only by hand.
 - **Manual:** read 20 explanations next to the board and note every wrong sentence. These notes become your first eval cases.
@@ -2277,8 +2338,8 @@ A working MVP: verified explanations, a fallback, what-if lines on a side board,
     npm --prefix web run test ; npm --prefix web run e2e
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -2290,7 +2351,9 @@ A working MVP: verified explanations, a fallback, what-if lines on a side board,
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -2537,8 +2600,8 @@ Two complete runs, a labeled sample, a report template filled from saved data, a
     uv run python -m evals.coach.report
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -2550,7 +2613,9 @@ Two complete runs, a labeled sample, a report template filled from saved data, a
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -2607,6 +2672,7 @@ Turn one Lichess month into clean Parquet tables that every model can train on, 
 - [ ] **8.3 Sample players, not games.** Keep a game if `hash(player) % 100 < P` for White or Black, or if it has evaluations. Record which rule matched in `sample_reason`. Start with `P = 5`. Replace usernames with salted hashes before writing.
 - [ ] **8.4 Write `games.parquet`:** `game_id`, `player_white_hash`, `player_black_hash`, ratings, `initial_s`, `increment_s`, `speed`, `result`, `termination`, `started_at`, `eco`, `has_evals`, `sample_reason`, `moves_uci`, `clocks_s`, `evals_cp`, `evals_mate`.
 - [ ] **8.5 Write `positions.parquet`** with `ml/data/build_positions.py`, only for games with evaluations. Columns: `game_id`, `ply`, `epd`, `player_hash`, `rating`, `clock_before_s`, `phase`, `win_prob_before`, `win_prob_after`, `drop`, `is_blunder`, `move_uci`. Use the Phase 3 scoring functions. Run with several processes and write one file per chunk.
+- [ ] **8.5b Keep the test runs separate.** Exclude `tests/ml` from the default pytest paths, because it needs the `ml` packages. CI runs it as its own job.
 - [ ] ✍️ **8.6 Write the split** in `ml/data/splits.py`: `assign_split(started_at) -> "train" | "calib" | "test"`. March 1 to 20 is training, 21 to 24 calibration, 25 to 31 test. Also provide `is_holdout_player(player_hash)`, which reserves 10% of players for testing on unseen people.
 - [ ] ✍️ **8.7 Write the leakage tests** in `tests/ml/test_leakage.py`. No game in two splits. Every training game is earlier than every test game. No holdout player appears in training.
 - [ ] **8.8 Explore the data** in `ml/data/eda.py` and write `docs/data/eda-2018-03.md`. Answer:
@@ -2633,7 +2699,7 @@ Turn one Lichess month into clean Parquet tables that every model can train on, 
 - `tests/fixtures/pgn/mini.pgn` — 30 games covering all filter rules
 - `docs/data/lichess-2018-03.md`, `docs/data/eda-2018-03.md`
 
-**Modified files:** `pyproject.toml` (`ml` group), `.env.example`
+**Modified files:** `pyproject.toml` (`ml` group, test paths), `.env.example`, `.github/workflows/ci.yml`
 
 **Generated artifacts:** `data/raw/*.zst`, `data/processed/2018-03/games/*.parquet`, `data/processed/2018-03/positions/*.parquet`, `data/processed/2018-03/manifest.json`
 
@@ -2708,6 +2774,7 @@ Turn one Lichess month into clean Parquet tables that every model can train on, 
 - [ ] **8.3 Sample players, not games.** Keep a game if `hash(player) % 100 < P` for White or Black, or if it has evaluations. Record which rule matched in `sample_reason`. Start with `P = 5`. Replace usernames with salted hashes before writing.
 - [ ] **8.4 Write `games.parquet`:** `game_id`, `player_white_hash`, `player_black_hash`, ratings, `initial_s`, `increment_s`, `speed`, `result`, `termination`, `started_at`, `eco`, `has_evals`, `sample_reason`, `moves_uci`, `clocks_s`, `evals_cp`, `evals_mate`.
 - [ ] **8.5 Write `positions.parquet`** with `ml/data/build_positions.py`, only for games with evaluations. Columns: `game_id`, `ply`, `epd`, `player_hash`, `rating`, `clock_before_s`, `phase`, `win_prob_before`, `win_prob_after`, `drop`, `is_blunder`, `move_uci`. Use the Phase 3 scoring functions. Run with several processes and write one file per chunk.
+- [ ] **8.5b Keep the test runs separate.** Exclude `tests/ml` from the default pytest paths, because it needs the `ml` packages. CI runs it as its own job.
 - [ ] ✍️ **8.6 Write the split** in `ml/data/splits.py`: `assign_split(started_at) -> "train" | "calib" | "test"`. March 1 to 20 is training, 21 to 24 calibration, 25 to 31 test. Also provide `is_holdout_player(player_hash)`, which reserves 10% of players for testing on unseen people.
 - [ ] ✍️ **8.7 Write the leakage tests** in `tests/ml/test_leakage.py`. No game in two splits. Every training game is earlier than every test game. No holdout player appears in training.
 - [ ] **8.8 Explore the data** in `ml/data/eda.py` and write `docs/data/eda-2018-03.md`. Answer:
@@ -2724,7 +2791,7 @@ Turn one Lichess month into clean Parquet tables that every model can train on, 
 - `tests/fixtures/pgn/mini.pgn` — 30 games covering all filter rules
 - `docs/data/lichess-2018-03.md`, `docs/data/eda-2018-03.md`
 
-**Modified files:** `pyproject.toml` (`ml` group), `.env.example`
+**Modified files:** `pyproject.toml` (`ml` group, test paths), `.env.example`, `.github/workflows/ci.yml`
 
 **Generated artifacts:** `data/raw/*.zst`, `data/processed/2018-03/games/*.parquet`, `data/processed/2018-03/positions/*.parquet`, `data/processed/2018-03/manifest.json`
 
@@ -2782,8 +2849,8 @@ Two Parquet datasets with a manifest, passing leakage tests, an exploration repo
     uv run --group ml python -m ml.data.build_positions --month 2018-03 --workers 5
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -2795,7 +2862,9 @@ Two Parquet datasets with a manifest, passing leakage tests, an exploration repo
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -3059,8 +3128,8 @@ A tracked classifier with per-class results, a labeling tool, context labels and
     uv run python -m chessdna.cli relabel
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -3072,7 +3141,9 @@ A tracked classifier with per-class results, a labeling tool, context labels and
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -3309,8 +3380,8 @@ Profile and similarity endpoints, a profile page, history facts for the coach an
     curl http://localhost:8000/api/v1/me/profile
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -3322,7 +3393,9 @@ Profile and similarity endpoints, a profile page, history facts for the coach an
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -3578,8 +3651,8 @@ A calibrated model with baselines, reliability plots, SHAP summary, external tes
     uv run alembic upgrade head ; uv run pytest
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -3591,7 +3664,9 @@ A calibrated model with baselines, reliability plots, SHAP summary, external tes
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -3639,7 +3714,7 @@ Add the human view to the engine view. Stockfish says which move is best. Maia-2
 
 ## 🔧 Step-by-Step Implementation Tasks
 
-- [ ] **12.1 Test it first in isolation.** Install `maia2` in the `human` dependency group, run its example on five positions, and note load time, memory and time per position on your CPU.
+- [ ] **12.1 Test it first in isolation.** Install `maia2` in the `human` dependency group, run its example on five positions, and note load time, memory and time per position on your CPU. Add the pytest marker `maia`, skipped by default like `engine`.
 - [ ] **12.2 Write the wrapper** in `src/chessdna/human/maia.py`: `class HumanModel` with `predict(board, rating_self, rating_oppo) -> HumanPrediction`. Load the model once per worker process. `HumanPrediction` holds the top 10 moves with probabilities, and a `model_version` such as `maia2-blitz-0.11.0`.
 - [ ] **12.3 Choose the model by game speed.** Use the blitz model for blitz games and the rapid model for rapid games.
 - [ ] **12.4 Cache results** in `human_predictions` with migration `0006_human.py`. Round ratings to the nearest 100, so more requests hit the cache.
@@ -3745,7 +3820,7 @@ Add the human view to the engine view. Stockfish says which move is best. Maia-2
 - **Tools:** none new
 
 ## 6. Implementation requirements
-- [ ] **12.1 Test it first in isolation.** Install `maia2` in the `human` dependency group, run its example on five positions, and note load time, memory and time per position on your CPU.
+- [ ] **12.1 Test it first in isolation.** Install `maia2` in the `human` dependency group, run its example on five positions, and note load time, memory and time per position on your CPU. Add the pytest marker `maia`, skipped by default like `engine`.
 - [ ] **12.2 Write the wrapper** in `src/chessdna/human/maia.py`: `class HumanModel` with `predict(board, rating_self, rating_oppo) -> HumanPrediction`. Load the model once per worker process. `HumanPrediction` holds the top 10 moves with probabilities, and a `model_version` such as `maia2-blitz-0.11.0`.
 - [ ] **12.3 Choose the model by game speed.** Use the blitz model for blitz games and the rapid model for rapid games.
 - [ ] **12.4 Cache results** in `human_predictions` with migration `0006_human.py`. Round ratings to the nearest 100, so more requests hit the cache.
@@ -3826,8 +3901,8 @@ Cached human predictions, a new fact kind, updated coach prompt and a calibratio
     docker compose exec worker-analysis pytest -m maia
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -3839,7 +3914,9 @@ Cached human predictions, a new fact kind, updated coach prompt and a calibratio
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -3899,7 +3976,7 @@ Make the app safe for people other than you. Users log in with Lichess, see only
 - [ ] **13.3 Replace `get_current_user()`** in `api/deps.py`. The development user stays available only outside production.
 - [ ] **13.4 Protect changing requests** by checking the `Origin` header on `POST` and `DELETE`, in addition to `SameSite`.
 - [ ] **13.5 Import only your own games.** `POST /imports` always uses the logged-in username.
-- [ ] **13.6 Test authorization automatically.** `tests/contract/test_authorization.py` goes through all routes in the OpenAPI schema. Without login each returns 401, except a short public list. With another user's ID each returns 404. New routes are covered automatically.
+- [ ] **13.6 Test authorization automatically.** `tests/contract/test_authorization.py` goes through all routes in the OpenAPI schema. Without login each returns 401, except a short public list. With another user's ID, including what-if job IDs, each returns 404. New routes are covered automatically.
 - [ ] **13.7 Add limits** in `api/ratelimit.py` with Redis counters:
 
 | Action | Limit per user | Reason |
@@ -4010,7 +4087,7 @@ Make the app safe for people other than you. Users log in with Lichess, see only
 - [ ] **13.3 Replace `get_current_user()`** in `api/deps.py`. The development user stays available only outside production.
 - [ ] **13.4 Protect changing requests** by checking the `Origin` header on `POST` and `DELETE`, in addition to `SameSite`.
 - [ ] **13.5 Import only your own games.** `POST /imports` always uses the logged-in username.
-- [ ] **13.6 Test authorization automatically.** `tests/contract/test_authorization.py` goes through all routes in the OpenAPI schema. Without login each returns 401, except a short public list. With another user's ID each returns 404. New routes are covered automatically.
+- [ ] **13.6 Test authorization automatically.** `tests/contract/test_authorization.py` goes through all routes in the OpenAPI schema. Without login each returns 401, except a short public list. With another user's ID, including what-if job IDs, each returns 404. New routes are covered automatically.
 - [ ] **13.7 Add limits** in `api/ratelimit.py` with Redis counters:
 
 | Action | Limit per user | Reason |
@@ -4088,8 +4165,8 @@ Working Lichess login, isolated users, export, deletion, limits and a privacy pa
     docker compose up -d --build --wait
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -4101,7 +4178,9 @@ Working Lichess login, isolated users, export, deletion, limits and a privacy pa
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -4354,8 +4433,8 @@ A public HTTPS deployment, deploy workflow, tested backups, dashboard, alerts, l
     uv run locust -f load/locustfile.py --headless -u 50 -r 5 -t 3m
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -4367,7 +4446,9 @@ A public HTTPS deployment, deploy workflow, tested backups, dashboard, alerts, l
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -4617,8 +4698,8 @@ An evaluated ranker, results for four methods, a training page and stored attemp
     npm --prefix web run gen:api ; npm --prefix web run test
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -4630,7 +4711,9 @@ An evaluated ranker, results for four methods, a training page and stored attemp
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -4888,8 +4971,8 @@ A Socratic chat with guarded reveals, two tools, memory and a multi-turn evaluat
     npm --prefix web run test ; npm --prefix web run e2e
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -4901,7 +4984,9 @@ A Socratic chat with guarded reveals, two tools, memory and a multi-turn evaluat
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -4952,6 +5037,7 @@ Train your own PyTorch model that predicts the move a human at a given rating wo
 
 ## 🔧 Step-by-Step Implementation Tasks
 
+- [ ] **17.0 Separate the PyTorch builds.** The `human` group uses the CPU build and the `train` group the CUDA build. Declare them as conflicting groups in `pyproject.toml`, so uv can lock both.
 - [ ] **17.1 Encode positions** in `ml/movemodel/encode.py`.
   - Input: 12 piece planes, castling and en passant planes, always from the side to move's point of view. For Black, flip the board and swap colors.
   - Extra inputs: own rating, opponent rating, clock share.
@@ -5067,6 +5153,7 @@ Train your own PyTorch model that predicts the move a human at a given rating wo
 - **Tools:** your RTX 4050 (6 GB). Kaggle or Colab for longer runs
 
 ## 6. Implementation requirements
+- [ ] **17.0 Separate the PyTorch builds.** The `human` group uses the CPU build and the `train` group the CUDA build. Declare them as conflicting groups in `pyproject.toml`, so uv can lock both.
 - [ ] **17.1 Encode positions** in `ml/movemodel/encode.py`.
   - Input: 12 piece planes, castling and en passant planes, always from the side to move's point of view. For Black, flip the board and swap colors.
   - Extra inputs: own rating, opponent rating, clock share.
@@ -5156,8 +5243,8 @@ Encoded data, three tested models, equal-budget comparison, final training run a
     uv run --group train python -m ml.movemodel.evaluate --split test
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -5169,7 +5256,9 @@ Encoded data, three tested models, equal-budget comparison, final training run a
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -5398,8 +5487,8 @@ Feedback feature, drift report, verified results page, final README and write-up
     npm --prefix web run test
 
 ## How to work
-1. Inspect the repository before changing anything. Read CLAUDE.md, the section for this phase in PROJECT_PLAN.md,
-   docs/adr/, and the code from earlier phases.
+1. Inspect the repository before changing anything. Read CLAUDE.md, PROGRESS.md, the section for this phase in
+   PROJECT_PLAN.md, docs/architecture.md, docs/decisions.md, docs/testing.md, and the code from earlier phases.
 2. If the current state differs from the description above, tell me before you continue.
 3. Reuse existing components, preserve working behavior, and follow the existing conventions.
 4. Implement only this phase. Do not start later phases or add placeholders for them.
@@ -5411,7 +5500,9 @@ Feedback feature, drift report, verified results page, final README and write-up
 8. If you have repository access, make the changes directly on a new branch. If you only have chat access, return
    complete file contents with exact paths and the commands to run.
 9. Run all available tests. Report any test you could not run, and why.
-10. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
+10. Update PROGRESS.md. Update docs/architecture.md, docs/decisions.md, docs/testing.md and README.md if this phase
+    changed what they describe. Put only measured results in them.
+11. Finish with: files created and changed, important decisions with reasons, how I can verify the work locally,
     remaining limitations, and three questions that test whether I understood the code.
 ````
 
@@ -5625,7 +5716,7 @@ Viewer with arrows, a coach message with a highlighted claim, the what-if board,
 3. Results table, with links to methods and limitations
 4. Architecture diagram and the path of one request
 5. Quick start with Docker Compose
-6. Main design decisions, linked to `docs/adr/`
+6. Main design decisions, linked to `docs/decisions.md`
 7. Limitations and what you would do next
 8. Fair play, privacy, license and credits (Lichess, Stockfish, Maia-2)
 
